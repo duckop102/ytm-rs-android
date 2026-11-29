@@ -9,7 +9,7 @@ sleep 40
 adb shell input keyevent 82 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
 adb exec-out screencap -p > "$out/0-before-launch.png"
-apk="$(ls apk/*.apk | head -1)"
+apk="$(ls apk/*.apk | grep -v test | head -1)"
 adb install -r "$apk" 2>&1 | tee "$out/install.txt"
 adb shell dumpsys package "$pkg" | grep -E 'versionName|versionCode|primaryCpuAbi' | tee "$out/package.txt"
 adb logcat -c

@@ -3,7 +3,7 @@ package org.ytmrs.android;
 import android.app.Activity;
 import android.os.Handler;
 import android.os.HandlerThread;
-import java.io.File;
+import dalvik.system.BaseDexClassLoader;
 import java.nio.charset.StandardCharsets;
 
 /** Owns the SDK client and pumps its callbacks on one thread. */
@@ -14,7 +14,10 @@ final class DiscordPresence {
     private final Runnable heartbeat = this::pump;
 
     static boolean bundled(Activity activity) {
-        return new File(activity.getApplicationInfo().nativeLibraryDir, "libytm_discord.so").isFile();
+        // the libraries load from inside the APK, so ask the class loader rather than nativeLibraryDir
+        ClassLoader loader = activity.getClassLoader();
+        return loader instanceof BaseDexClassLoader
+            && ((BaseDexClassLoader) loader).findLibrary("ytm_discord") != null;
     }
 
     DiscordPresence(Activity activity) throws ReflectiveOperationException {

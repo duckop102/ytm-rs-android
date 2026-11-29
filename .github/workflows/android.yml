@@ -71,7 +71,15 @@ jobs:
           apk="$PWD/dist/ytm-rs-android-${version}-b${{ github.run_number }}.apk"
           mkdir -p dist
           bash android/build-apk.sh "$apk"
+          # a test copy without the lyric models, to tell an install failure from the APK's size
+          tools="$ANDROID_HOME/build-tools/35.0.1"
+          lite="${apk%.apk}.test-no-models.apk"
+          cp "$apk" "$RUNNER_TEMP/lite.apk"
+          zip -q -d "$RUNNER_TEMP/lite.apk" 'assets/alignment/*' 'META-INF/*'
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/lite.apk" "$RUNNER_TEMP/lite-aligned.apk"
+          "$tools/apksigner" sign --ks "$ANDROID_KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass "$ANDROID_KEYSTORE_PASS" --out "$lite" "$RUNNER_TEMP/lite-aligned.apk"
           rm -f "$ANDROID_KEYSTORE"
+          echo "LITE=$lite" >> "$GITHUB_ENV"
           echo "APK=$apk" >> "$GITHUB_ENV"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           df -h /
@@ -95,6 +103,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="android-${{ github.run_number }}"
-          gh release create "$tag" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "$tag" "$APK" "$LITE" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "ytm-rs Android ${VERSION} (build ${{ github.run_number }})" \
             --notes "Signed APK for Android 8+ (arm64-v8a and x86_64), built by GitHub Actions from ${GITHUB_SHA::7}. Unofficial Android port of grapedjuice/ytm-rs (GPL-3.0). Package id org.ytmrs.android; every build is signed with the same key, so it installs over earlier builds."

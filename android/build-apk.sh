@@ -77,7 +77,10 @@ cp -r android/alignment/notices "$scratch/apk/assets/alignment/"
 for abi in arm64-v8a x86_64; do
     cp target/lyric-alignment/jni/"$abi"/{libonnxruntime.so,libytm_transcription.so} "$scratch/apk/lib/$abi/"
 done
-(cd "$scratch/apk" && zip -q -r "$scratch/base.apk" classes*.dex lib && zip -q -0 -r "$scratch/base.apk" assets)
+# libraries stay uncompressed and 16 KB aligned and load straight from the APK
+# (extractNativeLibs="false"), as Android recommends; some devices (an Honor Pad V9)
+# refused the APK as invalid while it asked them to extract compressed ones.
+(cd "$scratch/apk" && zip -q -r "$scratch/base.apk" classes*.dex && zip -q -0 -r "$scratch/base.apk" lib assets)
 "$tools/zipalign" -P 16 -f 4 "$scratch/base.apk" "$scratch/aligned.apk"
 "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass "${ANDROID_KEYSTORE_PASS:-stdin}" --out "$out" "$scratch/aligned.apk"
 "$tools/apksigner" verify "$out"
